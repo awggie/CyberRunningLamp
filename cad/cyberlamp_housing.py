@@ -70,9 +70,9 @@ connector_center = tuple(module["connector_center_mm"])
 # 1.6 both far too tight. Calipers: the O-ring stands ~2.5–2.6 mm proud per side
 # (47.26 / 54.81 mm on vs 42.2 / 49.55 mm off), so the ring just touches it at
 # ~3.1 mm nominal; 2.5–2.8 mm gives a 0.3–0.6 mm squeeze.
-# Round 2 tests O-ring-on fits. The cap stays at the known-good O-ring-off 0.6
-# until a round-2 ring wins.
-cap_fit_clearance_per_side = 0.6
+# Round 2 (PLA, O-ring on): 2.4 and 2.6 didn't fit, 2.8 very snug, 3.0 snug and
+# good. Cap uses 3.0 with the O-ring on.
+cap_fit_clearance_per_side = 3.0
 fit_test_clearances = [2.4, 2.6, 2.8, 3.0]   # all O-ring on; ring 1 = firmest press
 fit_lead_in_chamfer = 0.8                    # inner rim chamfer so rings and cap ride up over the O-ring
 

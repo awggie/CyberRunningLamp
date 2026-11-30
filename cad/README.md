@@ -26,7 +26,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 
 **Round 1 results (PLA):** with the O-ring off, 0.3 mm didn't fit and **0.6 mm was snug and good**. With the O-ring on, 1.2 and 1.6 mm were far too tight. Calipers put the O-ring ~2.5–2.6 mm proud per side (47.26 × 54.81 mm on, 42.2 × 49.55 mm off), which set the round 2 range above.
 
-The cap is currently set to **0.6 mm**, the proven O-ring-off fit, until a round 2 ring wins.
+**Round 2 results (PLA, O-ring on):** 2.4 and 2.6 mm didn't fit, 2.8 mm was very snug, and **3.0 mm (ring 4) was snug and good**. The cap is set to **3.0 mm** with the O-ring on. If the cap is printed in a different material (e.g. PETG) and feels off, print ring 4 in that material first.
 
 ## Hardware (all from PartsInventory)
 
