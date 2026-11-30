@@ -129,12 +129,16 @@ float whiteChannelLevel = 0.5f;
 // ============================================================
 
 // Both strings draw from the same 30 V boost rail, and every milliamp on that rail
-// costs about 7 at the 5 V USB input (30 V ÷ 5 V, plus boost losses). One string at full PWM pulls ~1.5 A from USB;
-// both at full would pull ~2.8 A, right at USB-C's 3 A limit. This caps the
-// combined PWM duty at 1.25 strings' worth (~2 A from USB, ESP32 included).
-// Only arcing mode lights both strings at once, so in practice the cap only
-// trims the amber string during a white flash, which reads as the lamp sagging.
-const float maxCombinedDutyInStrings = 1.25f;
+// costs about 7 at the 5 V USB input (30 V ÷ 5 V, plus boost losses).
+//
+// The limit here is heat, not USB current. 0.45 (of one string at full) is
+// PROVISIONAL: it was set while chasing ~106 °C on the boost module, before that
+// heat was traced to the module's power-LED resistor (see README, bring-up step 3).
+// Re-set it from open-air and lid-on thermal readings; in a PLA base, keep
+// everything that touches plastic under ~60 °C. At 0.45, the default 80% level
+// looks ~70% bright (gamma 2.2) and sliders above ~70% stop getting brighter.
+// White keeps priority: during an arc flash, amber gives way.
+const float maxCombinedDutyInStrings = 0.45f;
 
 // ============================================================
 // Breathing effect
@@ -324,10 +328,14 @@ void updateLampOutputs() {
 	uint32_t whiteDuty = brightnessToDuty(whiteEffectBrightness * whiteChannelLevel);
 
 	// Apply the power cap. PWM duty is proportional to rail current, so the cap works on
-	// duty, not perceived brightness. White keeps its full flash; amber gives way.
+	// duty, not perceived brightness. White gets priority (up to the cap); amber gives way.
+	// The cap can be below one full string, so clamp white first to keep the subtraction safe.
 	const uint32_t maxCombinedDuty = (uint32_t)(maxCombinedDutyInStrings * maxDutyValue);
+	if (whiteDuty > maxCombinedDuty) {
+		whiteDuty = maxCombinedDuty;
+	}
 	if (amberDuty + whiteDuty > maxCombinedDuty) {
-		amberDuty = maxCombinedDuty - whiteDuty;  // whiteDuty ≤ maxDutyValue < maxCombinedDuty, so no underflow
+		amberDuty = maxCombinedDuty - whiteDuty;  // whiteDuty ≤ maxCombinedDuty, so no underflow
 	}
 
 	ledcWrite(amberChannelPin, amberDuty);

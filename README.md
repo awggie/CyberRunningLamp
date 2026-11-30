@@ -50,7 +50,8 @@ USB-C 5 V ──► XIAO ESP32S3 ──5V/GND pins──► XL6019 boost ──�
 - **Why two separate current sources:** pin 1 is a shared negative, so the strings can't be switched independently on the low side. Each one gets its own LM317 current source and its own high-side PNP switch.
 - **Current per string:** 1.25 V ÷ 6.6 Ω ≈ **189 mA** at full PWM. That's the ceiling; the web sliders and effects only go dimmer. 30 mA (about 15%) was already plenty for ambient light on the bench, so full scale is room-light bright.
 - **Why the white string has 40 Ω in series:** it needs ~8 V less than the amber string. Without the resistors its LM317 would burn ~2.2 W, which is too hot without a heatsink. Four 10 Ω resistors drop 7.56 V (~1.4 W), leaving the LM317 ~4 V (twice what it needs to regulate) and ~0.76 W. Measured: white 16.96 V at 189 mA.
-- **Power budget:** one string at full draws ~1.5 A from USB-C, and both at full would draw ~2.8 A. The firmware caps the two strings' combined PWM at 1.25 strings' worth, about **2 A from USB-C** including the ESP32 (see [Power cap](#power-cap)). Use a USB-C charger rated **5 V / 3 A**.
+- **Boost idle loss:** with the module's power-LED resistor removed (step 3 of [Build and bring-up](#build-and-bring-up)), the XL6019 idles at ~0.15 W. Left in, that resistor wastes ~0.8 W at 30 V whether the lamp is on or off.
+- **Power budget:** one string at full draws ~1.5 A from USB-C, and both at full would draw ~2.8 A. The firmware caps the two strings' combined PWM (currently 0.45 of one string, provisional; see [Power cap](#power-cap)). A USB-C charger rated **5 V / 3 A** still leaves plenty of headroom.
 
 ## Wiring
 
@@ -128,11 +129,12 @@ Everything required is already in the office. IDs refer to `awggie/PartsInventor
 
 1. **Measure the strings first.** Put each string on the bench supply in CC mode at 190 mA and note its forward voltage. Set the rail to **amber Vf + 3.5 V**. This module measured 25.56 V amber and 16.96 V white, so the rail is **30.0 V**.
 2. **Set the boost with nothing connected.** Power the XL6019 from the bench supply at 5 V (current limit ~1 A) with nothing on its output. Turn its trim pot until your multimeter reads the rail voltage from step 1. These modules can ship set to 35 V.
-3. **Check the grounds.** Confirm XL6019 IN− and OUT− are continuous.
-4. **Breadboard one channel.** Wire the amber channel per the schematic and feed it from the boost. Drive R1 with a jumper to 3.3 V instead of the XIAO. Measure about 189 mA with the DMM in series with the LED wire.
-5. **Check temperatures after 10 minutes.** The LM317s, R3 pairs and R6 should be warm, not too hot to touch.
-6. **Add the second channel**, then the XIAO and the button.
-7. **Flash the firmware** (below). Once it works, move everything to the perfboard.
+3. **Remove the boost's power-LED resistor.** The red XL6019 module has a power LED fed by a 1 kΩ SMD resistor (marked `102`) straight across the output. At 30 V it burns ~0.8 W in a part rated ~0.125–0.25 W and becomes the hottest thing on the board, at ~200 °F (~95 °C) with no load at all. Desolder it (or fit 27–33 kΩ if you want a dim LED). Then check with no load: ~30 mA idle at 5 V in (measured 0.030 A / 0.15 W, down from 0.217 A / 1.09 W), and nothing on the board more than slightly warm.
+4. **Check the grounds.** Confirm XL6019 IN− and OUT− are continuous. When you wire it to the XIAO, go by the module's silkscreen (5V → IN+, GND → IN−): the module has no reverse-polarity protection, and a swapped input shorts USB 5 V through it and gets hot fast.
+5. **Breadboard one channel.** Wire the amber channel per the schematic and feed it from the boost. Drive R1 with a jumper to 3.3 V instead of the XIAO. Measure about 189 mA with the DMM in series with the LED wire.
+6. **Check temperatures after 10 minutes.** The LM317s, R3 pairs and R6 should be warm, not too hot to touch.
+7. **Add the second channel**, then the XIAO and the button.
+8. **Flash the firmware** (below). Once it works, move everything to the perfboard.
 
 ## Firmware
 
@@ -153,9 +155,11 @@ If Wi-Fi is down or not configured, the lamp still runs on the button and serial
 
 ### Power cap
 
-Both strings draw from the same 30 V rail, and every milliamp on it costs about 7 mA at the 5 V USB input. Both strings at full PWM would pull ~2.8 A from USB-C, right at its 3 A limit, so `updateLampOutputs()` caps their combined PWM duty at **1.25 strings' worth** (`maxCombinedDutyInStrings`). The cap works on PWM duty, which is proportional to current, not on perceived brightness.
+Both strings draw from the same 30 V rail, and every milliamp on it costs about 7 mA at the 5 V USB input. `updateLampOutputs()` caps the two strings' combined PWM duty at `maxCombinedDutyInStrings` times one string at full. The cap works on PWM duty, which is proportional to current, not on perceived brightness.
 
-Only arcing mode lights both strings at once. There the white flash keeps full brightness and the amber dims slightly for the length of the flash, which reads as the lamp sagging. Every other mode is unaffected.
+**The current value, 0.45, is provisional.** It was set while chasing ~106 °C (223 °F) on the boost module, before that heat was traced to the module's power-LED resistor (see step 3 of [Build and bring-up](#build-and-bring-up)), not to LED load. At 0.45, perceived brightness at the default 80% level drops to about 70%, and sliders above ~70% stop getting brighter. Re-set it from open-air and lid-on thermal readings. In a PLA base, keep everything that touches plastic under ~60 °C.
+
+White gets priority: during an arc flash in arcing mode, the amber dims for the length of the flash, which reads as the lamp sagging.
 
 ### Security note
 
