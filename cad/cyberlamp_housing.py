@@ -65,8 +65,16 @@ connector_center = tuple(module["connector_center_mm"])
 
 # Diffuser cap fit. Pick the value from the fit-test ring that fits best
 # (ring 1–4 = the values in fit_test_clearances below).
-cap_fit_clearance_per_side = 0.45
-fit_test_clearances = [0.3, 0.6, 1.2, 1.6]   # rings 1–2: O-ring removed; 3–4: O-ring on
+#
+# Round 1 (PLA): O-ring off, 0.3 too tight, 0.6 snug and good. O-ring on, 1.2 and
+# 1.6 both far too tight. Calipers: the O-ring stands ~2.5–2.6 mm proud per side
+# (47.26 / 54.81 mm on vs 42.2 / 49.55 mm off), so the ring just touches it at
+# ~3.1 mm nominal; 2.5–2.8 mm gives a 0.3–0.6 mm squeeze.
+# Round 2 tests O-ring-on fits. The cap stays at the known-good O-ring-off 0.6
+# until a round-2 ring wins.
+cap_fit_clearance_per_side = 0.6
+fit_test_clearances = [2.4, 2.6, 2.8, 3.0]   # all O-ring on; ring 1 = firmest press
+fit_lead_in_chamfer = 0.8                    # inner rim chamfer so rings and cap ride up over the O-ring
 
 cap_wall_thickness = 1.8
 cap_top_thickness = 1.2                      # thin enough to glow, thick enough to diffuse
@@ -159,8 +167,19 @@ def ellipse_radius_at_angle(semi_major, semi_minor, ellipse_rotation_deg, direct
 	)
 
 
-def oval_ring(semi_major, semi_minor, wall, height):
-	"""Open oval ring centered on the boss, rotated to match it."""
+def lead_in_cutter(semi_major, semi_minor, chamfer):
+	"""Cone-like oval that widens the bottom of a bore by `chamfer` per side, tapering to zero at z = chamfer."""
+	return (
+		cq.Workplane("XY")
+		.ellipse(semi_major + chamfer, semi_minor + chamfer, rotation_angle=boss_major_axis_angle)
+		.workplane(offset=chamfer)
+		.ellipse(semi_major, semi_minor, rotation_angle=boss_major_axis_angle)
+		.loft(combine=True)
+	)
+
+
+def oval_ring(semi_major, semi_minor, wall, height, lead_in=0.0):
+	"""Open oval ring centered on the boss, rotated to match it. `lead_in` chamfers the bottom inner edge."""
 	outer = (
 		cq.Workplane("XY")
 		.ellipse(semi_major + wall, semi_minor + wall, rotation_angle=boss_major_axis_angle)
@@ -171,7 +190,10 @@ def oval_ring(semi_major, semi_minor, wall, height):
 		.ellipse(semi_major, semi_minor, rotation_angle=boss_major_axis_angle)
 		.extrude(height)
 	)
-	return outer.cut(inner).translate((boss_center[0], boss_center[1], 0))
+	ring = outer.cut(inner)
+	if lead_in > 0:
+		ring = ring.cut(lead_in_cutter(semi_major, semi_minor, lead_in))
+	return ring.translate((boss_center[0], boss_center[1], 0))
 
 
 def bar_between(start_xy, end_xy, width, height):
@@ -299,6 +321,7 @@ def build_fit_test_rings():
 			boss_minor_diameter / 2 + clearance,
 			wall=1.6,
 			height=5.0,
+			lead_in=fit_lead_in_chamfer,
 		)
 		# ID tabs on the outside edge along the minor axis
 		edge_distance = ellipse_radius_at_angle(
@@ -385,6 +408,8 @@ def build_diffuser_cap():
 		.extrude(cap_inner_height)
 	)
 	cap = outer.cut(inner)
+	# Lead-in at the rim (z = 0 in assembly position) so the cap rides up over the O-ring
+	cap = cap.cut(lead_in_cutter(cap_inner_semi_major, cap_inner_semi_minor, fit_lead_in_chamfer))
 
 	# Wire exit notch at the rim, facing the module's connector
 	notch_radius = ellipse_radius_at_angle(

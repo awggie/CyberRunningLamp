@@ -20,12 +20,13 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 ## Fit-test first (about 20 minutes total)
 
 1. **Template:** drop `02` over the boss. Check that each small ring sits centered over a mounting hole; push a screw through each to confirm. If one is off, measure how far and in which direction, and adjust `module_geometry.json`.
-2. **Rings:** try the four `01` rings on the boss.
-   - Rings **1–2** (0.3 / 0.6 mm clearance per side) are for the boss with the **red O-ring removed**.
-   - Rings **3–4** (1.2 / 1.6 mm) are for the boss with the **O-ring left on**, where the O-ring provides the grip, like the original headlamp seal.
-   - Pick the snuggest ring that still slides on by hand. Set `cap_fit_clearance_per_side` in the script to that ring's value, then regenerate the cap.
+2. **Rings:** try the four `01` rings on the boss **with the red O-ring left on**. The O-ring provides the grip, like the original headlamp seal. Each ring has a 0.8 mm lead-in chamfer on its bottom inner edge; push that side on first so it rides up over the O-ring.
+   - Rings **1–4** are 2.4 / 2.6 / 2.8 / 3.0 mm clearance per side. Ring 1 is the firmest press; ring 4 barely touches the O-ring.
+   - Pick the snuggest ring that still presses on by hand and holds. Set `cap_fit_clearance_per_side` in the script to that ring's value, then regenerate the cap.
 
-The cap is currently set to **0.45 mm** (between rings 1 and 2), a starting guess for the O-ring-off fit.
+**Round 1 results (PLA):** with the O-ring off, 0.3 mm didn't fit and **0.6 mm was snug and good**. With the O-ring on, 1.2 and 1.6 mm were far too tight. Calipers put the O-ring ~2.5–2.6 mm proud per side (47.26 × 54.81 mm on, 42.2 × 49.55 mm off), which set the round 2 range above.
+
+The cap is currently set to **0.6 mm**, the proven O-ring-off fit, until a round 2 ring wins.
 
 ## Hardware (all from PartsInventory)
 
