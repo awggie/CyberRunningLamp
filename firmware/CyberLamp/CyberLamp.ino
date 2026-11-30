@@ -439,6 +439,45 @@ void handleSetStateRequest() {
 	controlWebServer.send(200, "application/json", buildStateJson());
 }
 
+// Human-readable Wi-Fi security type for the boot-time scan.
+const char *wifiAuthModeName(wifi_auth_mode_t authMode) {
+	switch (authMode) {
+		case WIFI_AUTH_OPEN: return "open";
+		case WIFI_AUTH_WEP: return "WEP";
+		case WIFI_AUTH_WPA_PSK: return "WPA";
+		case WIFI_AUTH_WPA2_PSK: return "WPA2";
+		case WIFI_AUTH_WPA_WPA2_PSK: return "WPA/WPA2";
+		case WIFI_AUTH_WPA2_ENTERPRISE: return "WPA2-Enterprise";
+		case WIFI_AUTH_WPA3_PSK: return "WPA3";
+		case WIFI_AUTH_WPA2_WPA3_PSK: return "WPA2/WPA3";
+		default: return "other";
+	}
+}
+
+// Boot-time diagnostics: list the networks the lamp can actually hear, so a
+// name typo, a weak signal (antenna not seated) or an unsupported security
+// mode is obvious in the serial monitor. Takes ~2–3 s once, at startup.
+void printVisibleWifiNetworks() {
+	Serial.println("Wi-Fi: scanning...");
+	int networkCount = WiFi.scanNetworks();
+	bool isTargetVisible = false;
+	for (int i = 0; i < networkCount; i++) {
+		bool isTarget = (WiFi.SSID(i) == homeWifiNetworkName);
+		isTargetVisible = isTargetVisible || isTarget;
+		Serial.printf("  %s \"%s\"  %d dBm  ch %d  %s\n",
+			isTarget ? "->" : "  ",
+			WiFi.SSID(i).c_str(), WiFi.RSSI(i), WiFi.channel(i),
+			wifiAuthModeName(WiFi.encryptionType(i)));
+	}
+	if (networkCount <= 0) {
+		Serial.println("  (no networks found: check the antenna is clicked onto the U.FL connector)");
+	} else if (!isTargetVisible) {
+		Serial.printf("  \"%s\" from secrets.h is NOT in this list. Names are case-sensitive; must be 2.4 GHz.\n",
+			homeWifiNetworkName);
+	}
+	WiFi.scanDelete();
+}
+
 void setupWifiAndWebServer() {
 	if (wifiCredentialsAreMissing()) {
 		Serial.println("Wi-Fi: no credentials in secrets.h — running offline.");
@@ -449,8 +488,18 @@ void setupWifiAndWebServer() {
 	WiFi.mode(WIFI_STA);
 	WiFi.setHostname(deviceHostname);
 	WiFi.setAutoReconnect(true);
+
+	printVisibleWifiNetworks();
+
+	// Print why each connection attempt fails (wrong password, AP not found, ...).
+	WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+		uint8_t reason = info.wifi_sta_disconnected.reason;
+		Serial.printf("Wi-Fi: disconnected, reason %u (%s)\n",
+			reason, WiFi.disconnectReasonName((wifi_err_reason_t)reason));
+	}, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+
 	WiFi.begin(homeWifiNetworkName, homeWifiPassword);
-	Serial.printf("Wi-Fi: connecting to %s ...\n", homeWifiNetworkName);
+	Serial.printf("Wi-Fi: connecting to \"%s\" ...\n", homeWifiNetworkName);
 
 	controlWebServer.on("/", HTTP_GET, handleControlPageRequest);
 	controlWebServer.on("/api/state", HTTP_GET, handleGetStateRequest);
