@@ -51,7 +51,7 @@ USB-C 5 V ──► XIAO ESP32S3 ──5V/GND pins──► XL6019 boost ──�
 - **Current per string:** 1.25 V ÷ 6.6 Ω ≈ **189 mA** at full PWM. That's the ceiling; the web sliders and effects only go dimmer. 30 mA (about 15%) was already plenty for ambient light on the bench, so full scale is room-light bright.
 - **Why the white string has 40 Ω in series:** it needs ~8 V less than the amber string. Without the resistors its LM317 would burn ~2.2 W, which is too hot without a heatsink. Four 10 Ω resistors drop 7.56 V (~1.4 W), leaving the LM317 ~4 V (twice what it needs to regulate) and ~0.76 W. Measured: white 16.96 V at 189 mA.
 - **Boost idle loss:** with the module's power-LED resistor removed (step 3 of [Build and bring-up](#build-and-bring-up)), the XL6019 idles at ~0.15 W. Left in, that resistor wastes ~0.8 W at 30 V whether the lamp is on or off.
-- **Power budget:** one string at full draws ~1.5 A from USB-C, and both at full would draw ~2.8 A. The firmware caps the two strings' combined PWM (currently 0.45 of one string, provisional; see [Power cap](#power-cap)). A USB-C charger rated **5 V / 3 A** still leaves plenty of headroom.
+- **Power budget:** one string at full draws ~1.5 A from USB-C, and both at full would draw ~2.8 A. The firmware caps the two strings' combined PWM (currently 0.8 of one string; see [Power cap](#power-cap)). A USB-C charger rated **5 V / 3 A** still leaves plenty of headroom.
 
 ## Wiring
 
@@ -157,7 +157,7 @@ If Wi-Fi is down or not configured, the lamp still runs on the button and serial
 
 Both strings draw from the same 30 V rail, and every milliamp on it costs about 7 mA at the 5 V USB input. `updateLampOutputs()` caps the two strings' combined PWM duty at `maxCombinedDutyInStrings` times one string at full. The cap works on PWM duty, which is proportional to current, not on perceived brightness.
 
-**The current value, 0.45, is provisional.** It was set while chasing ~106 °C (223 °F) on the boost module, before that heat was traced to the module's power-LED resistor (see step 3 of [Build and bring-up](#build-and-bring-up)), not to LED load. At 0.45, perceived brightness at the default 80% level drops to about 70%, and sliders above ~70% stop getting brighter. Re-set it from open-air and lid-on thermal readings. In a PLA base, keep everything that touches plastic under ~60 °C.
+**The cap is 0.8.** Open-air readings in steady amber at the default 80% level (≈61% duty), after the boost fixes in bring-up steps 3–4 and with soldered 5 V / GND leads: boost ~38 °C (100 °F), amber LM317 ~45 °C (113 °F), R3 pair ~59 °C (138 °F; ~0.11 W each on average, within a ¼ W rating). 0.8 leaves the default level untouched and stops the sliders above ~90% perceived brightness. An earlier provisional 0.45 was set while chasing boost heat that turned out to be the LED resistor and a 1.66 V breadboard wiring drop. Confirm with a lid-on test in the PETG base: keep anything touching plastic well under PETG's ~80 °C.
 
 White gets priority: during an arc flash in arcing mode, the amber dims for the length of the flash, which reads as the lamp sagging.
 

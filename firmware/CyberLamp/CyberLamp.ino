@@ -131,14 +131,14 @@ float whiteChannelLevel = 0.5f;
 // Both strings draw from the same 30 V boost rail, and every milliamp on that rail
 // costs about 7 at the 5 V USB input (30 V ÷ 5 V, plus boost losses).
 //
-// The limit here is heat, not USB current. 0.45 (of one string at full) is
-// PROVISIONAL: it was set while chasing ~106 °C on the boost module, before that
-// heat was traced to the module's power-LED resistor (see README, bring-up step 3).
-// Re-set it from open-air and lid-on thermal readings; in a PLA base, keep
-// everything that touches plastic under ~60 °C. At 0.45, the default 80% level
-// looks ~70% bright (gamma 2.2) and sliders above ~70% stop getting brighter.
+// The limit here is heat, not USB current. Open-air readings in steady amber at the
+// default 80% level (≈61% duty), after the boost fixes (README, bring-up steps 3–4)
+// and with soldered 5 V / GND leads: boost ~38 °C (100 °F), amber LM317 ~45 °C
+// (113 °F), R3 pair ~59 °C (138 °F). 0.8 leaves the default level untouched,
+// stops sliders above ~90% perceived, and trims amber slightly during arc flashes.
+// Still to confirm with a lid-on test in the PETG base.
 // White keeps priority: during an arc flash, amber gives way.
-const float maxCombinedDutyInStrings = 0.45f;
+const float maxCombinedDutyInStrings = 0.8f;
 
 // ============================================================
 // Breathing effect
