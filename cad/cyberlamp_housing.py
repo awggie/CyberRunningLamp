@@ -18,6 +18,8 @@ Parts:
 	                          which one fits the boss snugly before printing the cap
 	2. fit_test_template    — flat template that drops over the boss and shows
 	                          whether the 3 mounting holes line up
+	2b. hole_gauge          — same rings on a loose hoop (~2.5 mm play around the
+	                          O-ring); if all 3 screws drop through, the lid will fit
 	3. diffuser_cap         — frosted cap over the LEDs (print in natural/white PETG)
 	4. base_tub             — electronics enclosure: XIAO cradle, USB-C port,
 	                          mode button, hex vents
@@ -74,7 +76,8 @@ connector_center = tuple(module["connector_center_mm"])
 # good. Cap uses 3.0 with the O-ring on.
 cap_fit_clearance_per_side = 3.0
 fit_test_clearances = [2.4, 2.6, 2.8, 3.0]   # all O-ring on; ring 1 = firmest press
-fit_lead_in_chamfer = 0.8                    # inner rim chamfer so rings and cap ride up over the O-ring
+template_fit_clearance_per_side = 0.6        # hole-check template, O-ring OFF (round 1: 0.6 snug)
+fit_lead_in_chamfer = 0.8                   # inner rim chamfer so rings and cap ride up over the O-ring
 
 cap_wall_thickness = 1.8
 cap_top_thickness = 1.2                      # thin enough to glow, thick enough to diffuse
@@ -350,21 +353,33 @@ def build_fit_test_rings():
 
 def build_fit_test_template():
 	"""Drops over the boss; if the 3 rings line up with the module's holes, the hole map is right."""
+	# Sized for the bare boss (O-ring OFF) so the template lies flat on the plate.
+	# With the O-ring on it rode ~5 mm up the seal, which tilted the screws and
+	# made the holes look farther out than they are.
+	return build_ring_template(
+		boss_major_diameter / 2 + template_fit_clearance_per_side,
+		boss_minor_diameter / 2 + template_fit_clearance_per_side,
+		bore_radius=2.2,
+	)
+
+
+def build_ring_template(template_semi_major, template_semi_minor, bore_radius):
+	"""Oval ring around the boss with an arm out to a ring at each mounting hole."""
 	template_height = 2.4
-	template = oval_ring(cap_inner_semi_major, cap_inner_semi_minor, wall=2.0, height=template_height)
+	template = oval_ring(template_semi_major, template_semi_minor, wall=2.0, height=template_height)
 	hole_ring_outer_radius = 4.5
 	for hole_x, hole_y in mounting_holes:
 		hole_ring = (
 			cq.Workplane("XY")
 			.circle(hole_ring_outer_radius)
-			.circle(2.2)
+			.circle(bore_radius)
 			.extrude(template_height)
 			.translate((hole_x, hole_y, 0))
 		)
 		# Arm from the oval ring's outer edge to the hole ring's edge
 		direction_deg = math.degrees(math.atan2(hole_y - boss_center[1], hole_x - boss_center[0]))
 		edge = ellipse_radius_at_angle(
-			cap_inner_semi_major + 2.0, cap_inner_semi_minor + 2.0, boss_major_axis_angle, direction_deg
+			template_semi_major + 2.0, template_semi_minor + 2.0, boss_major_axis_angle, direction_deg
 		) - 0.5
 		start = (
 			boss_center[0] + edge * math.cos(math.radians(direction_deg)),
@@ -380,7 +395,7 @@ def build_fit_test_template():
 		template = template.union(arm).union(hole_ring)
 	# Keep the hole bores open after the arms were added
 	for hole_x, hole_y in mounting_holes:
-		bore = cq.Workplane("XY").circle(2.2).extrude(template_height).translate((hole_x, hole_y, 0))
+		bore = cq.Workplane("XY").circle(bore_radius).extrude(template_height).translate((hole_x, hole_y, 0))
 		template = template.cut(bore)
 	return template
 
@@ -388,6 +403,21 @@ def build_fit_test_template():
 # ============================================================
 # Part 3: diffuser cap
 # ============================================================
+
+def build_hole_gauge():
+	"""Same rings and arms as the template, but on a loose hoop around the boss.
+	The hoop clears the O-ring by ~2.5 mm on every side, more than the boss
+	position could be off, so the screws (not the boss) decide where it sits.
+	It checks only the hole spacing, which is all the lid's standoffs depend on:
+	if all 3 screws drop straight through, the lid will fit."""
+	o_ring_proud_per_side = 2.6
+	free_play_per_side = 2.5
+	return build_ring_template(
+		boss_major_diameter / 2 + o_ring_proud_per_side + free_play_per_side,
+		boss_minor_diameter / 2 + o_ring_proud_per_side + free_play_per_side,
+		bore_radius=2.3,    # 4.6 mm, prints ~4.4; the module's holes are 4.62 mm
+	)
+
 
 def build_diffuser_cap():
 	"""Oval cup that slides over the boss and rests on the module plate. Built in assembly position."""
@@ -800,6 +830,7 @@ def main():
 
 	export_part(fit_rings, "01_fit_test_rings")
 	export_part(fit_template, "02_fit_test_template")
+	export_part(build_hole_gauge(), "02b_hole_gauge")
 	# Cap prints upside down (closed top on the textured plate = frosted face, no supports)
 	export_part(diffuser_cap, "03_diffuser_cap", print_rotation=((1, 0, 0), 180))
 	export_part(base_tub, "04_base_tub")

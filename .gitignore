@@ -12,3 +12,4 @@ build/
 
 # Python
 __pycache__/
+cad/.venv/

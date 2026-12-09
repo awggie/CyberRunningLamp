@@ -10,6 +10,7 @@ Everything is generated from **`cyberlamp_housing.py`** (CadQuery). Ready-to-pri
 |---|---|---|
 | `01_fit_test_rings` | 4 short oval rings, marked with 1–4 dots | **Print first.** ~15 min. Any material |
 | `02_fit_test_template` | Oval ring + 3 hole rings | **Print first.** Drop it over the boss; all 3 small rings should sit centered on the module's holes |
+| `02b_hole_gauge` | 3 hole rings on a loose hoop around the boss | ~10 min. O-ring can stay on; the hoop has ~2.5 mm play so the screws, not the boss, locate it. If all 3 screws drop straight through, the lid's standoffs will fit |
 | `03_diffuser_cap` | Frosted cap over the LEDs | Natural/white PETG, already flipped upside down. Print on the textured PEI plate for a frosted face. No supports |
 | `04_base_tub` | Electronics enclosure | Open side up, no supports. Hex vents are point-up so they print cleanly |
 | `05_base_lid` | Lid with module standoffs | Flat, standoffs up, no supports. Use 4+ walls so the screws bite |
@@ -69,6 +70,8 @@ All the key dimensions are named parameters at the top of `cyberlamp_housing.py`
 
 ## Where the numbers come from
 
-`module_geometry.json` combines caliper measurements (hole spacing 55.39 / 63.53 / 74.26 mm center-to-center, oval boss 49.46 × 42.03 mm, boss height 11.9 mm, plate ~3 mm, 4 mm holes) with a straight-down photo. The photo set the boss position and angle, the plate outline, and the connector location. The holes fit the photo to within ~0.25 mm.
+`module_geometry.json` combines caliper measurements (oval boss 49.46 × 42.03 mm, boss height 11.9 mm, plate ~3 mm) with a straight-down photo. The photo set the plate outline and the connector location.
+
+**Hole spacing (round 3, calipers):** each pair measured edge to edge on the inside and the outside; the center-to-center distance is the average, so the hole size cancels out. Fin-side ↔ bottom-right **64.05**, fin-side ↔ top **56.09**, bottom-right ↔ top **74.16** mm. The holes are **4.62 mm**, not 4.0 (the earlier spacing assumed 4.0 and was up to 0.7 mm off). **Confirmed with `02b_hole_gauge`: all three screws drop straight through.** The boss position relative to the holes comes from the template fit tests and is good to about ±1 mm; only the template and cap use it, and the cap locates on the boss itself.
 
 The module shown in the renders is a **rough stand-in** for visualization: a convex-hull plate, oval boss, and box-shaped back fins. It isn't a scan.

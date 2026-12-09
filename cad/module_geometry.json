@@ -5,23 +5,23 @@
    0.0
   ],
   "bottom_right": [
-   63.53,
+   64.05,
    0.0
   ],
   "top": [
-   12.51,
-   53.959
+   13.658,
+   54.402
   ]
  },
- "hole_diameter_mm": 4.0,
+ "hole_diameter_mm": 4.62,
  "boss": {
   "center_mm": [
-   41.542,
-   23.847
+   40.731,
+   23.271
   ],
   "major_mm": 49.46,
   "minor_mm": 42.03,
-  "major_axis_angle_deg": 123.99,
+  "major_axis_angle_deg": 122.65,
   "height_above_plate_mm": 11.9
  },
  "plate_thickness_mm": 3.0,
