@@ -14,7 +14,8 @@
  *   - A power cap keeps both strings together under ~1.25 strings' worth of
  *     current, so the USB-C supply is never asked for more than ~2 A.
  *   - Modes: off, steady amber, steady white, amber breathing,
- *     "failing streetlight" glitch, and glitch + white arc flashes.
+ *     soft "flickering streetlight" glitch, and hard "failing streetlight"
+ *     glitch + white arc flashes.
  *   - Control three ways:
  *       1. Web page on your home Wi-Fi at http://cyberlamp.local
  *       2. A push button (cycles modes)
@@ -95,15 +96,15 @@ const char *lampModeIds[MODE_COUNT] = {
 
 // Human-readable names and one-line descriptions shown on the web page.
 const char *lampModeNames[MODE_COUNT] = {
-	"Off", "Amber", "White", "Breathe", "Failing streetlight", "Streetlight + arcing"
+	"Off", "Amber", "White", "Breathe", "Flickering streetlight", "Failing streetlight + arcing"
 };
 const char *lampModeDescriptions[MODE_COUNT] = {
 	"Both strings dark",
 	"Steady amber glow",
 	"Steady white glow",
 	"Slow amber pulse",
-	"Amber with random stutters",
-	"Stutters plus white arc flashes"
+	"Amber with soft, fading dips",
+	"Hard amber blackouts plus white arc flashes"
 };
 
 // Badge colors for the web page (all at least 3:1 contrast on white).
@@ -152,8 +153,8 @@ unsigned long breathingStartTimeMs = 0;
 // Glitch effect
 // ============================================================
 
-// Describes how a glitching channel behaves. The same engine produces both
-// the amber "failing streetlight" stutter and the white "arc flash" pops.
+// Describes how a glitching channel behaves. The same engine produces the soft
+// amber flicker, the hard amber blackouts, and the white "arc flash" pops.
 struct GlitchProfile {
 	float restingBrightness;          // level held during quiet periods (0–1)
 	float glitchBrightnessMin;        // range of the "wrong" level during a stutter
@@ -164,6 +165,7 @@ struct GlitchProfile {
 	unsigned long maxStepDurationMs;
 	unsigned long minQuietPeriodMs;   // calm time between bursts
 	unsigned long maxQuietPeriodMs;
+	unsigned long fadeTimeMs;         // 0 = instant hard cuts; larger = softer, fading changes
 };
 
 // Live state for one glitching channel.
@@ -171,25 +173,40 @@ struct GlitchState {
 	bool isInBurst;
 	int remainingBurstSteps;          // counts down; even steps glitch, odd steps restore
 	unsigned long nextStepTimeMs;
-	float currentBrightness;
+	float currentBrightness;          // target level from the burst pattern
+	float displayedBrightness;        // what's actually shown (eases toward target when fading)
+	unsigned long lastUpdateTimeMs;
 };
 
-// Amber: holds near full, then drops out in short irregular stutters.
-const GlitchProfile failingStreetlightProfile = {
+// Soft amber (flickering streetlight): occasional sags that never go dark,
+// slower and eased, like a tired ballast rather than a broken wire.
+const GlitchProfile softFlickerProfile = {
 	1.0f,           // resting at full (scaled by amberChannelLevel)
-	0.0f, 0.25f,    // dropouts go nearly dark
-	2, 6,           // 2–6 stutters per burst
-	15, 90,         // each step 15–90 ms
-	3000, 12000     // 3–12 s of calm between bursts
+	0.45f, 0.8f,    // dips only partway down
+	1, 3,           // 1–3 dips per burst
+	80, 250,        // each step 80–250 ms
+	5000, 15000,    // 5–15 s of calm between bursts
+	60              // ~60 ms fades round off every change
 };
 
-// White: normally dark, with rare, brief, bright pops like electrical arcing.
+// Hard amber (failing streetlight): full blackouts in fast, irregular stutters.
+const GlitchProfile hardFailingProfile = {
+	1.0f,           // resting at full (scaled by amberChannelLevel)
+	0.0f, 0.1f,     // dropouts go dark
+	3, 8,           // 3–8 stutters per burst
+	10, 70,         // each step 10–70 ms
+	2000, 9000,     // 2–9 s of calm between bursts
+	0               // instant cuts
+};
+
+// White: normally dark, with brief, bright pops like electrical arcing.
 const GlitchProfile arcFlashProfile = {
 	0.0f,           // resting dark
 	0.35f, 1.0f,    // flashes are bright
-	1, 3,           // 1–3 pops per burst
+	1, 4,           // 1–4 pops per burst
 	10, 40,         // very short
-	6000, 20000     // 6–20 s between bursts
+	5000, 16000,    // 5–16 s between bursts
+	0               // instant pops
 };
 
 GlitchState amberGlitchState;
@@ -225,16 +242,17 @@ void resetGlitchState(GlitchState &glitchState, const GlitchProfile &profile, un
 	glitchState.isInBurst = false;
 	glitchState.remainingBurstSteps = 0;
 	glitchState.currentBrightness = profile.restingBrightness;
+	glitchState.displayedBrightness = profile.restingBrightness;
+	glitchState.lastUpdateTimeMs = nowMs;
 	glitchState.nextStepTimeMs = nowMs + random(profile.minQuietPeriodMs, profile.maxQuietPeriodMs + 1);
 }
 
-// Advances a glitch channel's state machine and returns its current brightness (0–1).
-// Non-blocking: call it every loop; it only changes state when a step is due.
-float updateGlitchBrightness(GlitchState &glitchState, const GlitchProfile &profile, unsigned long nowMs) {
+// Advances a glitch channel's burst pattern; sets glitchState.currentBrightness (the target).
+void advanceGlitchPattern(GlitchState &glitchState, const GlitchProfile &profile, unsigned long nowMs) {
 	// Nothing to do until the next scheduled step.
 	// (Signed difference keeps this correct when millis() wraps after ~49 days.)
 	if ((long)(nowMs - glitchState.nextStepTimeMs) < 0) {
-		return glitchState.currentBrightness;
+		return;
 	}
 
 	// Quiet period over: start a new burst. Each stutter is two steps
@@ -254,10 +272,30 @@ float updateGlitchBrightness(GlitchState &glitchState, const GlitchProfile &prof
 		glitchState.nextStepTimeMs = nowMs + random(profile.minStepDurationMs, profile.maxStepDurationMs + 1);
 	} else {
 		// Burst finished: settle back to resting and schedule the next burst.
+		// (Keep the displayed level so a fade in progress isn't cut short.)
+		float displayedBrightness = glitchState.displayedBrightness;
+		unsigned long lastUpdateTimeMs = glitchState.lastUpdateTimeMs;
 		resetGlitchState(glitchState, profile, nowMs);
+		glitchState.displayedBrightness = displayedBrightness;
+		glitchState.lastUpdateTimeMs = lastUpdateTimeMs;
 	}
+}
 
-	return glitchState.currentBrightness;
+// Returns a glitch channel's brightness (0–1) for this moment.
+// Non-blocking: call it every loop; the pattern only changes when a step is due,
+// and with a fade time the shown level eases toward the target instead of jumping.
+float updateGlitchBrightness(GlitchState &glitchState, const GlitchProfile &profile, unsigned long nowMs) {
+	advanceGlitchPattern(glitchState, profile, nowMs);
+
+	if (profile.fadeTimeMs == 0) {
+		glitchState.displayedBrightness = glitchState.currentBrightness;
+	} else {
+		float elapsedMs = (float)(nowMs - glitchState.lastUpdateTimeMs);
+		float easeFraction = 1.0f - expf(-elapsedMs / (float)profile.fadeTimeMs);
+		glitchState.displayedBrightness += (glitchState.currentBrightness - glitchState.displayedBrightness) * easeFraction;
+	}
+	glitchState.lastUpdateTimeMs = nowMs;
+	return glitchState.displayedBrightness;
 }
 
 // Smooth breathing curve from the floor up to 1.0 and back, using a cosine.
@@ -273,7 +311,8 @@ void setLampMode(LampMode newMode) {
 	unsigned long nowMs = millis();
 	currentLampMode = newMode;
 	breathingStartTimeMs = nowMs;
-	resetGlitchState(amberGlitchState, failingStreetlightProfile, nowMs);
+	resetGlitchState(amberGlitchState,
+		currentLampMode == MODE_STREETLIGHT_ARCING ? hardFailingProfile : softFlickerProfile, nowMs);
 	resetGlitchState(whiteGlitchState, arcFlashProfile, nowMs);
 	Serial.printf("Mode: %s\n", lampModeNames[currentLampMode]);
 }
@@ -313,10 +352,10 @@ void updateLampOutputs() {
 			amberEffectBrightness = calculateBreathingBrightness(nowMs);
 			break;
 		case MODE_FAILING_STREETLIGHT:
-			amberEffectBrightness = updateGlitchBrightness(amberGlitchState, failingStreetlightProfile, nowMs);
+			amberEffectBrightness = updateGlitchBrightness(amberGlitchState, softFlickerProfile, nowMs);
 			break;
 		case MODE_STREETLIGHT_ARCING:
-			amberEffectBrightness = updateGlitchBrightness(amberGlitchState, failingStreetlightProfile, nowMs);
+			amberEffectBrightness = updateGlitchBrightness(amberGlitchState, hardFailingProfile, nowMs);
 			whiteEffectBrightness = updateGlitchBrightness(whiteGlitchState, arcFlashProfile, nowMs);
 			break;
 		default:

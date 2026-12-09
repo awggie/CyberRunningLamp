@@ -2,7 +2,7 @@
 
 A cyberpunk ambient lamp built from a salvaged **Hella DRL / turn-signal LED module** pulled from a wrecked Mercedes-Benz EQB (X243) headlight. A Seeed XIAO ESP32S3 drives the module's amber and white LED strings independently. You control it from a web page on home Wi-Fi, a push button, or the serial monitor.
 
-Modes: off · steady amber · steady white · amber breathing · failing-streetlight glitch · glitch + white arc flashes.
+Modes: off · steady amber · steady white · amber breathing · soft flickering-streetlight glitch · hard failing-streetlight glitch + white arc flashes.
 
 ---
 
