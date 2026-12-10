@@ -16,7 +16,7 @@ Everything is generated from **`cyberlamp_housing.py`** (CadQuery). Ready-to-pri
 | `05_base_lid` | Lid with module standoffs | Flat, standoffs up, no supports. Use 4+ walls so the screws bite |
 | `00_assembly.step` | Whole lamp with a rough module stand-in | For viewing in Fusion 360 only |
 
-Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and **`.step`** (editable in Fusion 360).
+Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and **`.step`** (editable in Fusion 360). The script writes its own 3MF with shared vertices: CadQuery's built-in 3MF export leaves every face's edges unstitched, and Bambu Studio slices that as-is and fills small pilot holes at random (STL import gets stitched by the slicer, 3MF doesn't).
 
 ## Fit-test first (about 20 minutes total)
 

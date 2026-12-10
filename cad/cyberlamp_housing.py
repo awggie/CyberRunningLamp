@@ -836,9 +836,54 @@ def export_part(workplane, name, print_rotation=None):
 	# Drop onto the build plate at Z=0
 	bounding_box = shape.val().BoundingBox()
 	shape = shape.translate((0, 0, -bounding_box.zmin))
-	for extension in ("stl", "3mf", "step"):
+	for extension in ("stl", "step"):
 		cq.exporters.export(shape, str(OUTPUT_DIRECTORY / f"{name}.{extension}"))
+	write_welded_3mf(shape, OUTPUT_DIRECTORY / f"{name}.3mf")
 	return shape
+
+
+def write_welded_3mf(shape, path, tolerance=0.1, angular_tolerance=0.1):
+	"""
+	3MF with shared vertices. CadQuery's own 3MF exporter gives every B-rep face its own copy
+	of its edge vertices, and Bambu Studio slices that unstitched mesh as-is: small holes
+	(pilots) come out filled at random. STL import gets welded by the slicer, 3MF doesn't.
+	"""
+	import zipfile
+
+	vertices, triangles = shape.val().tessellate(tolerance, angular_tolerance)
+	points = np.array([(v.x, v.y, v.z) for v in vertices])
+	_, first_index, welded_index = np.unique(np.round(points, 5), axis=0, return_index=True, return_inverse=True)
+	welded_index = welded_index.ravel()
+	welded_points = points[first_index]
+	faces = welded_index[np.array(triangles)]
+	faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]
+
+	vertex_xml = "".join(f'<vertex x="{x:.5f}" y="{y:.5f}" z="{z:.5f}"/>' for x, y, z in welded_points)
+	triangle_xml = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in faces)
+	model_xml = (
+		'<?xml version="1.0" encoding="UTF-8"?>\n'
+		'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+		f'<resources><object id="1" type="model"><mesh><vertices>{vertex_xml}</vertices>'
+		f'<triangles>{triangle_xml}</triangles></mesh></object></resources>'
+		'<build><item objectid="1"/></build></model>'
+	)
+	content_types = (
+		'<?xml version="1.0" encoding="UTF-8"?>\n'
+		'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+		'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+		'<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+		'</Types>'
+	)
+	relationships = (
+		'<?xml version="1.0" encoding="UTF-8"?>\n'
+		'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+		'<Relationship Target="/3D/3dmodel.model" Id="rel0" '
+		'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'
+	)
+	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as package:
+		package.writestr("[Content_Types].xml", content_types)
+		package.writestr("_rels/.rels", relationships)
+		package.writestr("3D/3dmodel.model", model_xml)
 
 
 def main():
