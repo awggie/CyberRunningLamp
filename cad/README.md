@@ -38,7 +38,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 | 1 | 6×6 tactile switch with a tall round actuator (~12 mm) | SW-001 | Mode button: press into the pocket behind the front wall, stem through the 3.8 mm hole, then a dab of hot glue |
 | 1 | XIAO ESP32S3 | MCU-003 | Drops into the cradle at the back wall; USB-C lines up with the port |
 | 1 | XL6019 boost module | MOD-006 | Front-right pads + side rails. OUT terminal faces the perfboard, IN faces the right wall |
-| 1 | 60 × 40 mm perfboard | PROTO-004 | Front-left pads + side rails. Holds the LM317s, transistors and resistors |
+| 1 | 70 × 50 mm perfboard | PROTO-004 | Front-left pads + side rails. Holds the LM317s, transistors and resistors |
 | 4 | M2.6×6 self-tapping screws | HW-001 | Boost module → pads (2.2 mm pilots, through its 3.2 mm holes) |
 | 4 | M2×5 self-tapping screws | HW-001 | Perfboard → pads (1.6 mm pilots, through its 2.0 mm holes) |
 
@@ -49,7 +49,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 Red is the XL6019 boost module, green is the driver perfboard (two LM317s standing), and blue is the XIAO in its cradle. Each board sits on four screw pads between two short side rails, so it's located by its edges even if a hole is slightly off. The short ends stay open for the screw terminals and wiring.
 
 - **Boost module:** 49.88 × 28.22 mm, hole centers 43.4 × 21.7 mm (from calipers plus a top-down photo), on 3.5 mm pads.
-- **Perfboard:** 60 × 40 mm double-sided proto board with 2.0 mm corner holes, centers 2.0 mm in from each edge (hole centers 56 × 36 mm). It sits on 4 mm pads that leave room for solder joints underneath.
+- **Perfboard:** 70 × 50 mm double-sided proto board (measured 70.02 × 50.03), 1.95 mm corner holes, centers ~1.98 mm in from each edge (hole centers ~66.1 × 46.1 mm). Switched from 60 × 40, which was too cramped for the screw terminals. It sits on 4 mm pads that leave room for solder joints underneath.
 - Tallest parts: LM317s reach 27 mm from the desk; the lid underside is at 34 mm.
 
 ## Layout facts

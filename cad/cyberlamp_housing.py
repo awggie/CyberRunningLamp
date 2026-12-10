@@ -142,12 +142,14 @@ boost_hole_spacing_short = 21.7
 boost_board_center = (45.0, 6.0)             # leaves ~2 mm between the IN terminal and the right wall
 boost_pad_height = 3.5                       # clears through-hole pins under the terminals
 
-# Driver perfboard (LM317s, transistors, resistors). Default: 60 x 40 mm proto board (PROTO-004).
-# Measured from Adam's board: 2.0 mm corner holes, centers 2.0 mm in from each edge.
-perfboard_length = 60.0
-perfboard_width = 40.0
-perfboard_hole_inset = 2.0                   # hole center distance from each edge
-perfboard_center = (-18.0, 9.0)
+# Driver perfboard (LM317s, transistors, resistors). 70 x 50 mm proto board (PROTO-004);
+# the 60 x 40 was too cramped for the screw terminals and 18 resistors.
+# Measured: 70.02 x 50.03 mm, 1.95 mm corner holes with ~1 mm of board outside each
+# hole, so centers sit ~1.98 mm in from each edge.
+perfboard_length = 70.02
+perfboard_width = 50.03
+perfboard_hole_inset = 1.98                  # hole center distance from each edge
+perfboard_center = (-22.0, 17.0)             # ~3 mm from the left wall; checked clear of posts, cradle and button
 perfboard_pad_height = 4.0                   # room for solder joints and clipped leads underneath
 
 # Hex vents
