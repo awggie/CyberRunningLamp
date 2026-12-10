@@ -27,7 +27,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 
 **Round 1 results (PLA):** with the O-ring off, 0.3 mm didn't fit and **0.6 mm was snug and good**. With the O-ring on, 1.2 and 1.6 mm were far too tight. Calipers put the O-ring ~2.5–2.6 mm proud per side (47.26 × 54.81 mm on, 42.2 × 49.55 mm off), which set the round 2 range above.
 
-**Round 2 results (PLA, O-ring on):** 2.4 and 2.6 mm didn't fit, 2.8 mm was very snug, and **3.0 mm (ring 4) was snug and good**. The cap is set to **3.0 mm** with the O-ring on. If the cap is printed in a different material (e.g. PETG) and feels off, print ring 4 in that material first.
+**Round 2 results (PLA, O-ring on):** 2.4 and 2.6 mm didn't fit, 2.8 mm was very snug, and **3.0 mm (ring 4) was snug and good**. The cap is set to **3.0 mm** with the O-ring on. If the cap is printed in a different material (e.g. PETG) and feels off, print ring 4 in that material first. **Confirmed in black PETG: ring 4 fits well**, so 3.0 mm stays.
 
 ## Hardware (all from PartsInventory)
 
@@ -55,7 +55,7 @@ Red is the XL6019 boost module, green is the driver perfboard (two LM317s standi
 ## Layout facts
 
 - Overall height ≈ **101 mm**. Base is **140 × 92 × 34 mm**.
-- The module plate sits 69 mm above the desk. Standoffs are **32 mm** tall to clear the back fins, which measured roughly 27–30 mm deep. Before final assembly, dry-fit the module on the lid; if a back fin touches a standoff or the lid, raise `standoff_height`.
+- The module plate sits 69 mm above the desk. Standoffs are **32 mm** tall to clear the back fins, which measured roughly 27–30 mm deep. Before final assembly, dry-fit the module on the lid; if a back fin touches a standoff or the lid, raise `standoff_height`. **Dry fit 1 (PETG lid, 2026-12-10):** the module dropped onto the standoffs and the fins cleared by about 1 mm, but the module sat turned a couple of degrees clockwise. Its plate and fins run about 2° clockwise of the line through its two bottom holes, and that line had been squared to the lid. The standoffs are now turned `module_twist_deg` = 2.0° counter-clockwise (seen from above) about the base center, along with the wire slot and the vent keep-outs. **Dry fit 2 (2026-12-10): with the 2° turn the module sits square on the lid.**
 - LED wires leave through the notch in the cap rim (facing the connector), drop past the plate edge, and go into the base through the slot in the lid.
 
 ## Regenerating

@@ -100,6 +100,22 @@ base_floor_thickness = 2.4
 base_corner_radius = 8.0
 base_center = (7.5, 23.0)                    # centered under the module footprint
 
+# The module's plate and fins run ~2° clockwise of the line through its two bottom holes
+# (fin-block edges measure 2.5°, the right edge 1.6°). With that hole line square to the
+# lid, the dry fit (2026-12-10) showed the module turned clockwise, so the module is turned
+# this much counter-clockwise (seen from above) about base_center for the base parts.
+module_twist_deg = 2.0
+
+
+def module_to_base(x, y):
+	"""Module-frame point -> base-frame point (rotated by module_twist_deg about base_center)."""
+	angle = math.radians(module_twist_deg)
+	dx, dy = x - base_center[0], y - base_center[1]
+	return (
+		base_center[0] + dx * math.cos(angle) - dy * math.sin(angle),
+		base_center[1] + dx * math.sin(angle) + dy * math.cos(angle),
+	)
+
 lid_thickness = 3.0
 lid_screw_clearance_diameter = 3.4           # M3x6 self-tapping screws (HW-001)
 corner_post_size = 8.0
@@ -654,10 +670,14 @@ def build_base_lid():
 		)
 		lid = lid.cut(screw_hole)
 
+	# The module features (standoffs, wire slot) sit in the module frame, turned onto the base
+	standoff_positions = [module_to_base(hole_x, hole_y) for hole_x, hole_y in mounting_holes]
+	wire_slot_center = module_to_base(*lid_wire_slot_center)
+
 	# Hex vent field under the module, keeping solid rings around the standoffs
 	vent_centers = [
 		center for center in hex_grid(-42.0, 58.0, 2.0, 50.0)
-		if all(math.hypot(center[0] - hx, center[1] - hy) > standoff_outer_diameter / 2 + 5 for hx, hy in mounting_holes)
+		if all(math.hypot(center[0] - hx, center[1] - hy) > standoff_outer_diameter / 2 + 5 for hx, hy in standoff_positions)
 	]
 	vent_cutter = hex_vent_cutter("XY", vent_centers, lid_thickness + 2, base_height - 1)
 	lid = lid.cut(vent_cutter)
@@ -665,14 +685,14 @@ def build_base_lid():
 	# Wire slot where the LED wires drop down past the plate edge
 	wire_slot = (
 		cq.Workplane("XY")
-		.slot2D(lid_wire_slot_size[0], lid_wire_slot_size[1])
+		.slot2D(lid_wire_slot_size[0], lid_wire_slot_size[1], angle=module_twist_deg)
 		.extrude(lid_thickness + 2)
-		.translate((lid_wire_slot_center[0], lid_wire_slot_center[1], base_height - 1))
+		.translate((wire_slot_center[0], wire_slot_center[1], base_height - 1))
 	)
 	lid = lid.cut(wire_slot)
 
 	# Standoffs up to the module's mounting holes, with pilot holes for the original screws
-	for hole_x, hole_y in mounting_holes:
+	for hole_x, hole_y in standoff_positions:
 		standoff = (
 			cq.Workplane("XY")
 			.circle(standoff_outer_diameter / 2)
@@ -839,12 +859,14 @@ def main():
 	export_part(base_lid, "05_base_lid")
 
 	# Assembly (STEP only) for viewing in Fusion
-	cap_on_module = diffuser_cap.translate((0, 0, module_plate_bottom_z + plate_thickness))
+	twist_axis = ((base_center[0], base_center[1], 0), (base_center[0], base_center[1], 1))
+	cap_on_module = diffuser_cap.translate((0, 0, module_plate_bottom_z + plate_thickness)).rotate(*twist_axis, module_twist_deg)
+	module_on_lid = build_module_proxy().rotate(*twist_axis, module_twist_deg)
 	assembly = (
 		cq.Assembly(name="cyberlamp")
 		.add(base_tub, name="base_tub", color=cq.Color(0.15, 0.15, 0.17))
 		.add(base_lid, name="base_lid", color=cq.Color(0.2, 0.2, 0.22))
-		.add(build_module_proxy(), name="led_module_proxy", color=cq.Color(0.75, 0.75, 0.78))
+		.add(module_on_lid, name="led_module_proxy", color=cq.Color(0.75, 0.75, 0.78))
 		.add(cap_on_module, name="diffuser_cap", color=cq.Color(1.0, 0.65, 0.2))
 	)
 	assembly.save(str(OUTPUT_DIRECTORY / "00_assembly.step"))
