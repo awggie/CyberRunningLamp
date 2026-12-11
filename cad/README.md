@@ -14,6 +14,7 @@ Everything is generated from **`cyberlamp_housing.py`** (CadQuery). Ready-to-pri
 | `03_diffuser_cap` | Frosted cap over the LEDs | Natural/white PETG, already flipped upside down. Print on the textured PEI plate for a frosted face. No supports |
 | `04_base_tub` | Electronics enclosure | Open side up, no supports. Hex vents are point-up so they print cleanly |
 | `05_base_lid` | Lid with module standoffs | Flat, standoffs up, no supports. Use 4+ walls so the screws bite |
+| `06_xiao_clamp` | Hold-down bar for the XIAO | Flat, ~5 min. Any color. Screws onto the two bosses beside the cradle, across the shield can |
 | `00_assembly.step` | Whole lamp with a rough module stand-in | For viewing in Fusion 360 only |
 
 Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and **`.step`** (editable in Fusion 360). The script writes its own 3MF with shared vertices: CadQuery's built-in 3MF export leaves every face's edges unstitched, and Bambu Studio slices that as-is and fills small pilot holes at random (STL import gets stitched by the slicer, 3MF doesn't).
@@ -36,7 +37,8 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 | 3 | The module's original Torx self-tapping screws | — | Module → standoffs (3.4 mm pilot holes) |
 | 4 | Black ~M3 pan-head screws, 10–12 mm | HW-005 | Lid → corner posts (2.5 mm pilots; they self-tap into PETG). M3×6 self-tappers (HW-001) also work, with less bite |
 | 1 | 6×6 tactile switch with a tall round actuator (~12 mm) | SW-001 | Mode button: press into the pocket behind the front wall, stem through the 3.8 mm hole, then a dab of hot glue |
-| 1 | XIAO ESP32S3 | MCU-003 | Drops into the cradle at the back wall; USB-C lines up with the port |
+| 1 | XIAO ESP32S3 | MCU-003 | Drops into the cradle, USB-C into the port in the back wall; held down by `06_xiao_clamp` |
+| 2 | M2.6×6 self-tapping screws | HW-001 | XIAO clamp → bosses (2.2 mm pilots) |
 | 1 | XL6019 boost module | MOD-006 | Front-right pads + side rails. OUT terminal faces the perfboard, IN faces the right wall |
 | 1 | 70 × 50 mm perfboard | PROTO-004 | Front-left pads + side rails. Holds the LM317s, transistors and resistors |
 | 4 | M2.6×6 self-tapping screws | HW-001 | Boost module → pads (2.2 mm pilots, through its 3.2 mm holes) |
@@ -56,6 +58,14 @@ Red is the XL6019 boost module, green is the driver perfboard (two LM317s standi
 
 - Overall height ≈ **101 mm**. Base is **140 × 92 × 34 mm**.
 - The module plate sits 69 mm above the desk. Standoffs are **32 mm** tall to clear the back fins, which measured roughly 27–30 mm deep. Before final assembly, dry-fit the module on the lid; if a back fin touches a standoff or the lid, raise `standoff_height`. **Dry fit 1 (PETG lid, 2026-12-10):** the module dropped onto the standoffs and the fins cleared by about 1 mm, but the module sat turned a couple of degrees clockwise. Its plate and fins run about 2° clockwise of the line through its two bottom holes, and that line had been squared to the lid. The standoffs are now turned `module_twist_deg` = 2.0° counter-clockwise (seen from above) about the base center, along with the wire slot and the vent keep-outs. **Dry fit 2 (2026-12-10): with the 2° turn the module sits square on the lid.**
+- **XIAO retention (tub v2, 2026-12-10).** The first tub had a 1 mm lip and a loose 13 × 7 mm port, so the board slid away from the plug and nothing held it down. v2 takes each load mechanically, with no glue on the board:
+  - *Plug in:* a full-height front stop at the antenna end (notched at the −X corner for the U.FL plug, which overhangs the edge).
+  - *Pull out:* the PCB is wider than the port, so it bears on the back wall.
+  - *Wiggle and lift:* the port now hugs the USB-C shell (8.94 × 3.26 mm + 0.4 mm per side; the top edge prints as a short bridge that can sag), so cable loads go into the wall, not the solder joints. The outside recess is 1.6 mm deep so its floor lands at the receptacle face and plugs seat fully. `06_xiao_clamp` presses on the shield can, 3.5–7.0 mm in from the antenna end (clear of the U.FL on one side and the header housings on the other). Its bosses sit 0.2 mm below the can top so the bar bows onto it when screwed down.
+  - *Pin stubs:* 3 mm channels under both long edges so the soldered header (D0–D3) and 5V/GND stubs don't rock the board.
+  - Measured with calipers: PCB 1.18 mm, board + can 3.38 mm (can 2.2 mm above the PCB). USB-C overhang (~1.0 mm) is still from a photo. To adjust, change `xiao_pcb_thickness`, `xiao_can_height` or `xiao_usb_overhang`.
+- The boost module's OUT terminal ends up ~5 mm from the perfboard edge, so that power run is very short.
+- The ESP32's flat antenna has no mount. Stick it to the inside of the back wall left of the XIAO (around x ≈ 0), away from the boost inductor and the module's heatsink.
 - LED wires leave through the notch in the cap rim (facing the connector), drop past the plate edge, and go into the base through the slot in the lid.
 
 ## Regenerating

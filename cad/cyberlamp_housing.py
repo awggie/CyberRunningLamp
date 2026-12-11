@@ -128,11 +128,32 @@ xiao_board_width = 17.8                      # along X
 xiao_fit_clearance = 0.2
 xiao_cradle_floor_height = 1.8               # board bottom sits this high above the tub floor
 xiao_center_x = 30.0
-usb_slot_width = 13.0
-usb_slot_height = 7.0
+# Measured from side photos (2026-12-10). Header pins (D0–D3, -X edge) and the 5V/GND wires
+# (+X edge) are soldered near the USB end; their stubs poke ~0.5 mm out the bottom.
+xiao_pcb_thickness = 1.18                   # calipers
+xiao_can_height = 2.2                        # shield can top above the PCB top (calipers: 3.38 overall - 1.18)
+xiao_usb_overhang = 1.0                      # USB-C shell sticks out past the PCB's back edge
+xiao_usb_shell_width = 8.94
+xiao_usb_shell_height = 3.26
+xiao_pin_channel_width = 3.0                 # relief under each long edge for pin stubs and solder
+xiao_front_wall_thickness = 2.0              # stop at the antenna end that takes plug-in force
+xiao_front_wall_above_pcb = 1.0
+xiao_ufl_notch_width = 7.5                   # U.FL connector overhangs the antenna end at the -X corner
+# Hold-down bar across the shield can. The can starts ~3 mm in from the antenna end (the
+# U.FL sits beside it) and the header housings start ~4 mm past that, so the bar stays inside.
+xiao_clamp_offset = 3.5                      # from the antenna-end edge of the PCB
+xiao_clamp_width = 3.5
+xiao_clamp_thickness = 2.4
+xiao_clamp_preload = 0.2                     # boss tops sit this far below the can top, so the bar bows onto it
+xiao_clamp_boss_offset = 13.7                # boss centers from xiao_center_x
+xiao_clamp_boss_diameter = 6.5
+xiao_clamp_screw_clearance = 2.9             # M2.6x6 self-tapping (HW-001)
+xiao_clamp_pilot_diameter = 2.2
+# USB port: the hole hugs the receptacle shell so cable wiggle loads the wall, not the solder.
+usb_port_clearance = 0.4
 usb_recess_width = 16.0                      # thins the wall around the port so plugs seat fully
 usb_recess_height = 10.0
-usb_recess_depth = 1.2
+usb_recess_depth = 1.6                       # recess floor lands at the receptacle face
 
 # Mode button: 6x6 tactile switch with tall round actuator, glued into a pocket behind the front wall
 button_actuator_hole_diameter = 3.8
@@ -321,6 +342,20 @@ base_x_max = base_center[0] + base_length / 2
 base_y_min = base_center[1] - base_width / 2
 base_y_max = base_center[1] + base_width / 2
 module_plate_bottom_z = base_height + lid_thickness + standoff_height
+
+
+def xiao_geometry():
+	"""Where the XIAO's PCB and the hold-down bar sit in the tub."""
+	pcb_y_max = base_y_max - base_wall_thickness - xiao_fit_clearance  # USB end, against the back wall
+	pcb_y_min = pcb_y_max - xiao_board_length                         # antenna end
+	pcb_bottom_z = base_floor_thickness + xiao_cradle_floor_height
+	return {
+		"pcb_y_min": pcb_y_min,
+		"pcb_y_max": pcb_y_max,
+		"pcb_bottom_z": pcb_bottom_z,
+		"pcb_top_z": pcb_bottom_z + xiao_pcb_thickness,
+		"clamp_center_y": pcb_y_min + xiao_clamp_offset + xiao_clamp_width / 2,
+	}
 
 cap_inner_semi_major = boss_major_diameter / 2 + cap_fit_clearance_per_side
 cap_inner_semi_minor = boss_minor_diameter / 2 + cap_fit_clearance_per_side
@@ -526,26 +561,74 @@ def build_base_tub():
 		)
 		tub = tub.union(post).cut(pilot)
 
-	# XIAO cradle against the back wall: a pocket the board drops into
+	# XIAO cradle against the back wall. Plug-in force goes into a full-height front stop,
+	# pull-out force into the back wall (the PCB is wider than the port), and lift is held by
+	# the screwed bar across the shield can (06_xiao_clamp).
+	geometry = xiao_geometry()
 	cradle_wall = 1.6
 	pocket_x = xiao_board_width + 2 * xiao_fit_clearance
-	pocket_y = xiao_board_length + 2 * xiao_fit_clearance
-	pocket_y_max = inner_y_max - 0.3          # USB-C end sits right at the back wall
-	pocket_center_y = pocket_y_max - pocket_y / 2
-	cradle_top_z = base_floor_thickness + xiao_cradle_floor_height + 1.0  # lip ~ board thickness
-	cradle_block = (
+	pocket_y_min = geometry["pcb_y_min"] - xiao_fit_clearance
+	pcb_bottom_z = geometry["pcb_bottom_z"]
+	pcb_top_z = geometry["pcb_top_z"]
+	side_block = (
 		cq.Workplane("XY")
-		.rect(pocket_x + 2 * cradle_wall, pocket_y + cradle_wall)
-		.extrude(cradle_top_z)
-		.translate((xiao_center_x, pocket_center_y - cradle_wall / 2, 0))
+		.rect(pocket_x + 2 * cradle_wall, inner_y_max - pocket_y_min)
+		.extrude(pcb_top_z)
+		.translate((xiao_center_x, (inner_y_max + pocket_y_min) / 2, 0))
+	)
+	front_stop = (
+		cq.Workplane("XY")
+		.rect(pocket_x + 2 * cradle_wall, xiao_front_wall_thickness)
+		.extrude(pcb_top_z + xiao_front_wall_above_pcb)
+		.translate((xiao_center_x, pocket_y_min - xiao_front_wall_thickness / 2, 0))
 	)
 	cradle_pocket = (
 		cq.Workplane("XY")
-		.rect(pocket_x, pocket_y + 2.0)
-		.extrude(cradle_top_z)
-		.translate((xiao_center_x, pocket_center_y + 1.0, base_floor_thickness + xiao_cradle_floor_height))
+		.rect(pocket_x, inner_y_max - pocket_y_min + 0.01)
+		.extrude(10.0)
+		.translate((xiao_center_x, (inner_y_max + pocket_y_min) / 2, pcb_bottom_z))
 	)
-	tub = tub.union(cradle_block).cut(cradle_pocket)
+	ufl_notch = (
+		cq.Workplane("XY")
+		.rect(xiao_ufl_notch_width, xiao_front_wall_thickness + 2.0)
+		.extrude(10.0)
+		.translate((
+			xiao_center_x - pocket_x / 2 + xiao_ufl_notch_width / 2,
+			pocket_y_min - xiao_front_wall_thickness / 2,
+			pcb_top_z,
+		))
+	)
+	tub = tub.union(side_block).union(front_stop).cut(cradle_pocket).cut(ufl_notch)
+	# Relief under both long edges so the soldered pin stubs don't rock the board
+	for sign in (-1, 1):
+		channel = (
+			cq.Workplane("XY")
+			.rect(xiao_pin_channel_width, inner_y_max - pocket_y_min)
+			.extrude(xiao_cradle_floor_height + 0.01)
+			.translate((
+				xiao_center_x + sign * (pocket_x / 2 - xiao_pin_channel_width / 2),
+				(inner_y_max + pocket_y_min) / 2,
+				base_floor_thickness,
+			))
+		)
+		tub = tub.cut(channel)
+	# Clamp bosses either side of the cradle
+	boss_top_z = pcb_top_z + xiao_can_height - xiao_clamp_preload
+	for sign in (-1, 1):
+		boss_x = xiao_center_x + sign * xiao_clamp_boss_offset
+		boss = (
+			cq.Workplane("XY")
+			.circle(xiao_clamp_boss_diameter / 2)
+			.extrude(boss_top_z)
+			.translate((boss_x, geometry["clamp_center_y"], 0))
+		)
+		pilot = (
+			cq.Workplane("XY")
+			.circle(xiao_clamp_pilot_diameter / 2)
+			.extrude(boss_top_z)
+			.translate((boss_x, geometry["clamp_center_y"], base_floor_thickness + 0.6))
+		)
+		tub = tub.union(boss).cut(pilot)
 
 	# Boost module and driver perfboard mounts
 	boost_mount, boost_pilots = board_mount(
@@ -561,14 +644,14 @@ def build_base_tub():
 	)
 	tub = tub.union(boost_mount).union(perfboard_mount).cut(boost_pilots).cut(perfboard_pilots)
 
-	# USB-C port through the back wall, centered on the XIAO's connector
-	usb_center_z = base_floor_thickness + xiao_cradle_floor_height + 1.0 + 1.6
+	# USB-C port through the back wall, hugging the XIAO's receptacle shell
+	usb_center_z = pcb_top_z + xiao_usb_shell_height / 2
 	usb_slot = (
 		cq.Workplane("XZ")
 		.center(xiao_center_x, usb_center_z)
-		.rect(usb_slot_width, usb_slot_height)
+		.rect(xiao_usb_shell_width + 2 * usb_port_clearance, xiao_usb_shell_height + 2 * usb_port_clearance)
 		.extrude(-(base_wall_thickness + 2))
-		.edges("|Y").fillet(2.5)
+		.edges("|Y").fillet(1.9)  # USB-C shell is a stadium
 		.translate((0, inner_y_max - 1, 0))
 	)
 	usb_recess = (
@@ -810,17 +893,59 @@ def build_electronics_proxies():
 		)
 		perfboard = perfboard.union(regulator)
 
-	xiao = (
-		cq.Workplane("XY")
-		.rect(xiao_board_width, xiao_board_length)
-		.extrude(1.0)
-		.translate((
-			xiao_center_x,
-			base_y_max - base_wall_thickness - 0.3 - xiao_fit_clearance - xiao_board_length / 2,
-			base_floor_thickness + xiao_cradle_floor_height,
-		))
+	return boost, perfboard, build_xiao_proxy()
+
+
+def build_xiao_proxy():
+	"""XIAO ESP32S3 as photographed: PCB, shield can, USB-C shell, U.FL plug, D0–D3 header housing."""
+	geometry = xiao_geometry()
+	pcb_y_min, pcb_y_max = geometry["pcb_y_min"], geometry["pcb_y_max"]
+	pcb_top_z = geometry["pcb_top_z"]
+	x_min = xiao_center_x - xiao_board_width / 2
+
+	def box(x0, x1, y0, y1, z0, z1):
+		return (
+			cq.Workplane("XY")
+			.rect(x1 - x0, y1 - y0)
+			.extrude(z1 - z0)
+			.translate(((x0 + x1) / 2, (y0 + y1) / 2, z0))
+		)
+
+	pcb = box(x_min, x_min + xiao_board_width, pcb_y_min, pcb_y_max, geometry["pcb_bottom_z"], pcb_top_z)
+	can = box(xiao_center_x - 6.1, xiao_center_x + 6.1, pcb_y_min + 3.0, pcb_y_min + 13.8, pcb_top_z, pcb_top_z + xiao_can_height)
+	usb = box(
+		xiao_center_x - xiao_usb_shell_width / 2, xiao_center_x + xiao_usb_shell_width / 2,
+		pcb_y_max - 7.3, pcb_y_max + xiao_usb_overhang,
+		pcb_top_z, pcb_top_z + xiao_usb_shell_height,
 	)
-	return boost, perfboard, xiao
+	ufl = box(x_min + 2.5, x_min + 6.4, pcb_y_min - 2.0, pcb_y_min + 3.3, pcb_top_z, pcb_top_z + 2.5)
+	header = box(x_min, x_min + 2.5, pcb_y_min + 9.3, pcb_y_max - 0.5, pcb_top_z, pcb_top_z + 2.5)
+	return pcb.union(can).union(usb).union(ufl).union(header)
+
+
+# ============================================================
+# Part 6: XIAO hold-down bar
+# ============================================================
+
+def build_xiao_clamp():
+	"""
+	Bar across the XIAO's shield can, screwed to the two bosses beside the cradle.
+	Built in place (bottom face on the boss tops) so it can be checked against the tub and proxy.
+	"""
+	geometry = xiao_geometry()
+	center_y = geometry["clamp_center_y"]
+	bottom_z = geometry["pcb_top_z"] + xiao_can_height - xiao_clamp_preload
+	span = 2 * xiao_clamp_boss_offset
+	bar = (
+		cq.Workplane("XY")
+		.rect(span, xiao_clamp_width)
+		.extrude(xiao_clamp_thickness)
+	)
+	for sign in (-1, 1):
+		ear = cq.Workplane("XY").circle(xiao_clamp_boss_diameter / 2).extrude(xiao_clamp_thickness).translate((sign * xiao_clamp_boss_offset, 0, 0))
+		hole = cq.Workplane("XY").circle(xiao_clamp_screw_clearance / 2).extrude(xiao_clamp_thickness).translate((sign * xiao_clamp_boss_offset, 0, 0))
+		bar = bar.union(ear).cut(hole)
+	return bar.translate((xiao_center_x, center_y, bottom_z))
 
 
 # ============================================================
@@ -894,6 +1019,7 @@ def main():
 	diffuser_cap = build_diffuser_cap()
 	base_tub = build_base_tub()
 	base_lid = build_base_lid()
+	xiao_clamp = build_xiao_clamp()
 
 	export_part(fit_rings, "01_fit_test_rings")
 	export_part(fit_template, "02_fit_test_template")
@@ -902,6 +1028,7 @@ def main():
 	export_part(diffuser_cap, "03_diffuser_cap", print_rotation=((1, 0, 0), 180))
 	export_part(base_tub, "04_base_tub")
 	export_part(base_lid, "05_base_lid")
+	export_part(xiao_clamp, "06_xiao_clamp")
 
 	# Assembly (STEP only) for viewing in Fusion
 	twist_axis = ((base_center[0], base_center[1], 0), (base_center[0], base_center[1], 1))
@@ -911,6 +1038,8 @@ def main():
 		cq.Assembly(name="cyberlamp")
 		.add(base_tub, name="base_tub", color=cq.Color(0.15, 0.15, 0.17))
 		.add(base_lid, name="base_lid", color=cq.Color(0.2, 0.2, 0.22))
+		.add(xiao_clamp, name="xiao_clamp", color=cq.Color(0.2, 0.2, 0.22))
+		.add(build_xiao_proxy(), name="xiao_proxy", color=cq.Color(0.1, 0.3, 0.6))
 		.add(module_on_lid, name="led_module_proxy", color=cq.Color(0.75, 0.75, 0.78))
 		.add(cap_on_module, name="diffuser_cap", color=cq.Color(1.0, 0.65, 0.2))
 	)
