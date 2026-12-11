@@ -597,7 +597,7 @@ svg .n-d3 {{ stroke: var(--nd3); }} svg .n-other {{ stroke: var(--nother); }}
     <li><b>Buses first:</b> lay bare wire along A1–A22, R1–R21, A10–I10 and K10–R10 on the solder side, soldering every few holes.</li>
     <li><b>Low parts next:</b> resistors (upright, body over the hole listed), then the transistors, then the LM317s with their tabs toward the back edge. The two LM317 tabs are at their OUT voltage, so keep them from touching anything.</li>
     <li><b>Solder bridges</b> from the table, one net at a time.</li>
-    <li><b>Connectors and C1</b> last (they're tallest), then the insulated wires.</li>
+    <li><b>Connectors and C1</b> last (they're tallest), then the insulated wires on the solder side. Each one connects only at its two ends; it can lie over other joints as long as its insulation is whole and the leads under it are clipped short.</li>
     <li><b>Before power:</b> meter check: +30 V bus to GND should not read as a short, and no XIAO pin on J2 should connect to +30 V. Then follow the README bring-up (one channel at a time, 189 mA check).</li>
   </ol>
 </section>

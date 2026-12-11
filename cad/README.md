@@ -62,6 +62,7 @@ Red is the XL6019 boost module, green is the driver perfboard (two LM317s standi
   - *Plug in:* a full-height front stop at the antenna end (notched at the −X corner for the U.FL plug, which overhangs the edge).
   - *Pull out:* the PCB is wider than the port, so it bears on the back wall.
   - *Wiggle and lift:* the port now hugs the USB-C shell (8.94 × 3.26 mm + 0.4 mm per side; the top edge prints as a short bridge that can sag), so cable loads go into the wall, not the solder joints. The outside recess is 1.6 mm deep so its floor lands at the receptacle face and plugs seat fully. `06_xiao_clamp` presses on the shield can, 3.5–7.0 mm in from the antenna end (clear of the U.FL on one side and the header housings on the other). Its bosses sit 0.2 mm below the can top so the bar bows onto it when screwed down.
+  - **Printed v2 (2026-12-11): the XIAO snaps into the cradle and USB-C plugs and unplugs cleanly from outside, even before the clamp is fitted.**
   - *Pin stubs:* 3 mm channels under both long edges so the soldered header (D0–D3) and 5V/GND stubs don't rock the board.
   - Measured with calipers: PCB 1.18 mm, board + can 3.38 mm (can 2.2 mm above the PCB). USB-C overhang (~1.0 mm) is still from a photo. To adjust, change `xiao_pcb_thickness`, `xiao_can_height` or `xiao_usb_overhang`.
 - The boost module's OUT terminal ends up ~5 mm from the perfboard edge, so that power run is very short.
