@@ -35,7 +35,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 | Qty | Part | Inventory | Use |
 |---|---|---|---|
 | 3 | The module's original Torx self-tapping screws | — | Module → standoffs (3.4 mm pilot holes) |
-| 4 | Black ~M3 pan-head screws, 10–12 mm | HW-005 | Lid → corner posts (2.5 mm pilots; they self-tap into PETG). M3×6 self-tappers (HW-001) also work, with less bite |
+| 4 | M2.6×10 self-tapping screws | HW-001 | Lid → corner posts (2.5 mm pilots, ~7 mm of bite). Shallow thread, so stop at snug. Use two M2.6×8 in opposite corners for test fits. If a post strips, an M3×6 (HW-001) grabs fresh plastic. HW-005 is 3.9 mm machine screws, too big |
 | 1 | 6×6 tactile switch with a tall round actuator (~12 mm) | SW-001 | Mode button: press into the pocket behind the front wall, stem through the 3.8 mm hole, then a dab of hot glue |
 | 1 | XIAO ESP32S3 | MCU-003 | Drops into the cradle, USB-C into the port in the back wall; held down by `06_xiao_clamp` |
 | 2 | M2.6×6 self-tapping screws | HW-001 | XIAO clamp → bosses (2.2 mm pilots) |
