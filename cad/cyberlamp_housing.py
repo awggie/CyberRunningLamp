@@ -159,6 +159,17 @@ usb_recess_depth = 1.6                       # recess floor lands at the recepta
 button_actuator_hole_diameter = 3.8
 button_center_x = 7.5
 button_center_z = 17.0
+button_holder_size = 10.0                    # square block behind the front wall
+button_holder_depth = 3.5                    # = switch body depth, so the body's back sits flush
+button_pocket_size = 6.3
+# Retainer cap (07_button_cap): a sleeve over the holder block with one bar across the back
+# that pushes the switch into its pocket, so presses load plastic instead of glue.
+# The bar runs between the two leg pairs in either switch orientation (legs ~1.9 mm or more off center).
+button_cap_wall = 1.6
+button_cap_sleeve_depth = 3.0                # shorter than the holder, so the bar sets the cap's position
+button_cap_bar_width = 2.4
+button_cap_bar_thickness = 2.0
+button_cap_fits = (0.0, 0.15, 0.3)           # sleeve clearance per side; printed side by side, marked with 1–3 notches
 
 # Circuit boards inside the base. Each sits on four pads (screwed through its corner holes)
 # between two low side rails that locate it by its edges, so hole-position error doesn't matter much.
@@ -675,15 +686,15 @@ def build_base_tub():
 	button_holder = (
 		cq.Workplane("XZ")
 		.center(button_center_x, button_center_z)
-		.rect(10.0, 10.0)
-		.extrude(-3.5)
+		.rect(button_holder_size, button_holder_size)
+		.extrude(-button_holder_depth)
 		.translate((0, inner_y_min, 0))
 	)
 	button_pocket = (
 		cq.Workplane("XZ")
 		.center(button_center_x, button_center_z)
-		.rect(6.3, 6.3)
-		.extrude(-3.5)
+		.rect(button_pocket_size, button_pocket_size)
+		.extrude(-button_holder_depth)
 		.translate((0, inner_y_min, 0))
 	)
 	tub = tub.union(button_holder).cut(button_pocket).cut(button_hole)
@@ -949,6 +960,50 @@ def build_xiao_clamp():
 
 
 # ============================================================
+# Part 7: button retainer caps
+# ============================================================
+
+def build_button_cap(clearance, notches):
+	"""
+	One cap in print orientation: bar on the bed, sleeve walls up. Installed, the bar is against
+	the switch's back and the sleeve slides over the holder block.
+	"""
+	inner = button_holder_size + 2 * clearance
+	outer = inner + 2 * button_cap_wall
+	height = button_cap_bar_thickness + button_cap_sleeve_depth
+	cap = (
+		cq.Workplane("XY").rect(outer, outer).extrude(height).edges("|Z").fillet(1.0)
+		.cut(cq.Workplane("XY").rect(inner, inner).extrude(height).translate((0, 0, button_cap_bar_thickness)))
+	)
+	# Open the back except the bar, so the switch legs and wires come straight out
+	for sign in (-1, 1):
+		window_width = (inner - button_cap_bar_width) / 2
+		window = (
+			cq.Workplane("XY").rect(inner, window_width).extrude(button_cap_bar_thickness)
+			.translate((0, sign * (button_cap_bar_width / 2 + window_width / 2), 0))
+		)
+		cap = cap.cut(window)
+	# Fit marks: notches in the top rim of one wall
+	for index in range(notches):
+		notch = (
+			cq.Workplane("XY").rect(0.8, button_cap_wall + 1).extrude(0.8)
+			.translate(((index - (notches - 1) / 2) * 1.8, outer / 2 - button_cap_wall / 2, height - 0.8))
+		)
+		cap = cap.cut(notch)
+	return cap
+
+
+def build_button_caps():
+	"""All fit variants side by side on one plate."""
+	caps = None
+	pitch = button_holder_size + 2 * button_cap_wall + 2 * max(button_cap_fits) + 4.0
+	for index, clearance in enumerate(button_cap_fits):
+		cap = build_button_cap(clearance, index + 1).translate(((index - 1) * pitch, 0, 0))
+		caps = cap if caps is None else caps.union(cap)
+	return caps
+
+
+# ============================================================
 # Export
 # ============================================================
 
@@ -1029,6 +1084,7 @@ def main():
 	export_part(base_tub, "04_base_tub")
 	export_part(base_lid, "05_base_lid")
 	export_part(xiao_clamp, "06_xiao_clamp")
+	export_part(build_button_caps(), "07_button_cap")
 
 	# Assembly (STEP only) for viewing in Fusion
 	twist_axis = ((base_center[0], base_center[1], 0), (base_center[0], base_center[1], 1))

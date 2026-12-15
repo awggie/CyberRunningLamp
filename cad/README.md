@@ -15,6 +15,7 @@ Everything is generated from **`cyberlamp_housing.py`** (CadQuery). Ready-to-pri
 | `04_base_tub` | Electronics enclosure | Open side up, no supports. Hex vents are point-up so they print cleanly |
 | `05_base_lid` | Lid with module standoffs | Flat, standoffs up, no supports. Use 4+ walls so the screws bite |
 | `06_xiao_clamp` | Hold-down bar for the XIAO | Flat, ~5 min. Any color. Screws onto the two bosses beside the cradle, across the shield can |
+| `07_button_cap` | Retainer cap for the mode button (3 fits) | As exported, ~10 min, no supports. Notches 1/2/3 = 0 / 0.15 / 0.3 mm clearance per side. Use the tightest one that pushes onto the holder block by hand |
 | `00_assembly.step` | Whole lamp with a rough module stand-in | For viewing in Fusion 360 only |
 
 Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and **`.step`** (editable in Fusion 360). The script writes its own 3MF with shared vertices: CadQuery's built-in 3MF export leaves every face's edges unstitched, and Bambu Studio slices that as-is and fills small pilot holes at random (STL import gets stitched by the slicer, 3MF doesn't).
@@ -36,7 +37,7 @@ Each part comes as **`.3mf`** (open straight in Bambu Studio), **`.stl`**, and *
 |---|---|---|---|
 | 3 | The module's original Torx self-tapping screws | — | Module → standoffs (3.4 mm pilot holes) |
 | 4 | M2.6×10 self-tapping screws | HW-001 | Lid → corner posts (2.5 mm pilots, ~7 mm of bite). Shallow thread, so stop at snug. Use two M2.6×8 in opposite corners for test fits. If a post strips, an M3×6 (HW-001) grabs fresh plastic. HW-005 is 3.9 mm machine screws, too big |
-| 1 | 6×6 tactile switch with a tall round actuator (~12 mm) | SW-001 | Mode button: press into the pocket behind the front wall, stem through the 3.8 mm hole, then a dab of hot glue |
+| 1 | 6×6 tactile switch with a tall round actuator (~12 mm) | SW-001 | Mode button: solder the wires to two diagonal legs, press the switch into the pocket behind the front wall (stem through the 3.8 mm hole), then push `07_button_cap` over the holder block with its bar between the leg pairs. **No glue on the switch:** super glue wicked in and seized the first one (2026-12-14). If the cap is loose, a dot of glue on the outside of the sleeve only |
 | 1 | XIAO ESP32S3 | MCU-003 | Drops into the cradle, USB-C into the port in the back wall; held down by `06_xiao_clamp` |
 | 2 | M2.6×6 self-tapping screws | HW-001 | XIAO clamp → bosses (2.2 mm pilots) |
 | 1 | XL6019 boost module | MOD-006 | Front-right pads + side rails. OUT terminal faces the perfboard, IN faces the right wall |
