@@ -89,7 +89,7 @@ Layout matches the mounts in the 3D printed base: driver perfboard front-left, X
 | Q2 | 2N5401 PNP | E → +30 V, C → LM317 IN | High-side switch, PWM at 1 kHz |
 | U1 | LM317 | IN ← Q2, OUT → R5, ADJ → output | Constant-current source. The load hangs off **ADJ**, not OUT |
 | R5 | 3.3 Ω + 3.3 Ω in series | LM317 OUT → ADJ | Sets ~189 mA; ~0.12 W each |
-| R6 | 4 × 10 Ω in series | ADJ → J3 pin 2 (**white only**; amber gets a plain wire) | Drops ~7.6 V; ~0.36 W each |
+| R6 | 4 × 10 Ω in series | ADJ → J3 pin 2 (**white only**; amber gets a plain wire) | Drops ~7.6 V; ~0.36 W each while on. Firmware caps white at 33% duty (`maxWhiteDutyFraction`) because R6 hit ~77 °C open-air at 50% |
 | C1 | 47–100 µF, ≥50 V (one per board) | Across J1 | Steadies the rail during PWM |
 
 TO-92 pinout for both transistors, flat face toward you, legs down: **E – B – C**. LM317 (TO-220), tab away from you, legs down: **ADJ – OUT – IN**. The LM317 tab is connected to OUT, so keep the two tabs from touching. Double-check against the datasheet for the exact parts you pull.
@@ -112,7 +112,7 @@ Everything required is already in the office. IDs refer to `awggie/PartsInventor
 | 2 | 2N5401 PNP | TR-001 | Drawer 2 | 150 V rated. 2N2907A (60 V) also works |
 | 2 | 2N3904 NPN | TR-001 | Drawer 2 | 2N2222 / BC547 also fine |
 | — | Resistors per channel: 4.7 kΩ ×4, 100 kΩ ×1, 3.3 Ω ×2 | RES-001 | Drawer 3 | 1/2 W metal film. Double these for two channels |
-| 4 | 10 Ω resistors (white channel R6) | RES-001 | Drawer 3 | 1/2 W, running at ~0.36 W each |
+| 4 | 10 Ω resistors (white channel R6) | RES-001 | Drawer 3 | 1/2 W, ~0.36 W each while on; ~0.12 W average at the 33% white duty cap |
 | 1 | Electrolytic cap, ≥50 V | CAP-003 | Drawer 3 | 47–100 µF if the kit has one at 50 V; otherwise 2–4 × 10 µF/50 V in parallel |
 | 1 | Tactile push button | SW-001 | Bottom drawer | Mode cycling |
 | 1 | 70 × 50 mm perfboard | PROTO-004 | Parts bin row 3 | Breadboard first on PROTO-002 |

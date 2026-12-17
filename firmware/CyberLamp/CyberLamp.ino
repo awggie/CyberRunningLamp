@@ -141,6 +141,14 @@ float whiteChannelLevel = 0.5f;
 // White keeps priority: during an arc flash, amber gives way.
 const float maxCombinedDutyInStrings = 0.8f;
 
+// White's 40 Ω dropping resistors (R6) set its own, lower ceiling. Open-air readings
+// on R6 at 189 mA (2026-12-16): ~26% duty → 57 °C (135 °F), ~39% → 68 °C (155 °F),
+// ~50% → 77 °C (171 °F). PETG softens near 80 °C and the closed tub runs hotter,
+// so white is scaled (not clipped) to this duty: 100% on the slider and the top of
+// every white effect map here, and the slider still uses its full travel.
+// Spreading R6 over more resistors would allow raising this.
+const float maxWhiteDutyFraction = 0.33f;
+
 // ============================================================
 // Breathing effect
 // ============================================================
@@ -364,7 +372,7 @@ void updateLampOutputs() {
 
 	// Scale by each string's user-set ceiling, then convert to gamma-corrected PWM.
 	uint32_t amberDuty = brightnessToDuty(amberEffectBrightness * amberChannelLevel);
-	uint32_t whiteDuty = brightnessToDuty(whiteEffectBrightness * whiteChannelLevel);
+	uint32_t whiteDuty = (uint32_t)(brightnessToDuty(whiteEffectBrightness * whiteChannelLevel) * maxWhiteDutyFraction + 0.5f);
 
 	// Apply the power cap. PWM duty is proportional to rail current, so the cap works on
 	// duty, not perceived brightness. White gets priority (up to the cap); amber gives way.
